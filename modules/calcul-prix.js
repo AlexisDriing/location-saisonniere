@@ -811,8 +811,8 @@ class PriceCalculator {
           // ✅ SÉCURISÉ : Vider et reconstruire
           element.textContent = '';
           
-          // Ajouter "À partir de"
-          element.appendChild(document.createTextNode(I18N.t('aPartirDe')));
+          // Des dates sont choisies : c'est le prix moyen de ces nuits, pas un prix de départ
+          element.appendChild(document.createTextNode(I18N.t('prixVosDates')));
           
           // Ajouter le saut de ligne
           element.appendChild(document.createElement('br'));
