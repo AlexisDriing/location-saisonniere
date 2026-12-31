@@ -39,6 +39,7 @@ window.CONFIG = CONFIG;
   const DICO = {
     // — Fiche logement : prix et calcul —
     aPartirDe:            ['À partir de', 'From'],
+    prixVosDates:         ['Pour vos dates', 'For your dates'],
     prixParNuit:          ['{prix} / nuit', '{prix} / night'],
     calculNuit:           ['{prix} x {n} nuit', '{prix} x {n} night'],
     calculNuits:          ['{prix} x {n} nuits', '{prix} x {n} nights'],

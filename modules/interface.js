@@ -949,9 +949,29 @@ if (blocEquipements) {
   }
 
 
-    // Recalcule et écrit "À partir de X€" dans #prix-direct selon
+  // Tarif le plus bas entre le tarif par défaut et les saisons, pour ce nombre de voyageurs.
+  // Même règle que les cartes de logements : la fiche et la carte affichent le même prix.
+  saisonLaMoinsChere(pricingData, totalGuests) {
+    const dp = pricingData.defaultPricing;
+    const prixDe = (saison) => {
+      if (dp.mode === 'per_guest') {
+        const prices = saison.pricesPerGuest?.length ? saison.pricesPerGuest : (dp.pricesPerGuest || []);
+        if (prices.length) return prices[Math.max(0, Math.min(totalGuests - 1, prices.length - 1))];
+      }
+      return saison.price;
+    };
+    let choix = dp;
+    let min = prixDe(dp) || Infinity;
+    (pricingData.seasons || []).forEach(saison => {
+      const prix = prixDe(saison);
+      if (prix > 0 && prix < min) { min = prix; choix = saison; }
+    });
+    return choix;
+  }
+
+  // Recalcule et écrit "À partir de X€" dans #prix-direct selon
   // - le nombre de voyageurs actuel (filtrage des chambres trop petites)
-  // - la saison active si dates choisies
+  // - la saison active si dates choisies, sinon la saison la moins chère (comme les cartes du site)
   // - le mode per_guest (utilise pricesPerGuest, pas dp.price)
   refreshBnbDirectPrice() {
     if (!this._bnbMode || !this._roomsData) return;
@@ -967,7 +987,8 @@ if (blocEquipements) {
     const hasRealDates = !!(pc?.startDate && pc?.endDate);
 
     const findActiveSeason = (pricingData) => {
-      if (!hasRealDates || !pricingData.seasons?.length) return pricingData.defaultPricing;
+      if (!hasRealDates) return this.saisonLaMoinsChere(pricingData, totalGuests);
+      if (!pricingData.seasons?.length) return pricingData.defaultPricing;
       const month = pc.startDate.month() + 1;
       const day = pc.startDate.date();
       let active = pricingData.defaultPricing;
@@ -1054,7 +1075,7 @@ if (blocEquipements) {
 
     prixDirectEls.forEach(element => {
       element.textContent = '';
-      element.appendChild(document.createTextNode(I18N.t('aPartirDe')));
+      element.appendChild(document.createTextNode(I18N.t(hasRealDates ? 'prixVosDates' : 'aPartirDe')));
       element.appendChild(document.createElement('br'));
       const strong = document.createElement('strong');
       strong.style.fontWeight = 'bold';
@@ -1291,7 +1312,11 @@ if (blocEquipements) {
 
     // Vérifier si des dates sont sélectionnées pour trouver la bonne saison
     const pc = window.priceCalculator;
-    let activeSeason = defaultPricing;
+    const voyageurs = Math.max(1, parseInt(document.getElementById('chiffres-adultes')?.textContent || '1', 10) +
+      parseInt(document.getElementById('chiffres-enfants')?.textContent || '0', 10));
+    // Sans dates : la saison la moins chère, annoncée par « Dès »
+    let activeSeason = pc?.startDate ? defaultPricing : this.saisonLaMoinsChere(pricingData, voyageurs);
+    const prixDeDepart = !pc?.startDate && activeSeason !== defaultPricing;
 
     if (pc?.startDate && pricingData.seasons?.length > 0) {
       const month = pc.startDate.month() + 1;
@@ -1367,6 +1392,14 @@ if (blocEquipements) {
     prixEl.style.setProperty('flex-direction', 'row', 'important');
     prixEl.style.setProperty('align-items', 'baseline', 'important');
     prixEl.style.setProperty('gap', '4px', 'important');
+
+    if (prixDeDepart) {
+      const des = document.createElement('span');
+      des.textContent = I18N.t('des');
+      des.style.setProperty('font-weight', '400', 'important');
+      des.style.setProperty('font-size', '16px', 'important');
+      prixEl.appendChild(des);
+    }
 
     const strong = document.createElement('strong');
     strong.textContent = I18N.prix(Math.round(displayPrice));
